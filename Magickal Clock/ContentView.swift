@@ -1,24 +1,68 @@
-//
-//  ContentView.swift
-//  Magickal Clock
-//
-//  Created by Mark Pemburn on 12/9/26.
-//
-
 import SwiftUI
+import CoreLocation
 
-struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
+enum AppTab: Hashable {
+    case hours, saved, guide, settings
 }
 
-#Preview {
-    ContentView()
+struct ContentView: View {
+    @StateObject private var locationManager = LocationManager()
+    @State private var settings = ClockSettings(use24HourTime: false, rangeSeparator: "to")
+    @State private var selectedTab: AppTab = .hours
+    @State private var selectedDate: Date = Date()
+    @State private var isShowingMapScreen = false
+
+    var body: some View {
+        ZStack {
+            TabView(selection: $selectedTab) {
+                HoursScreenView(
+                    location: $locationManager.currentLocation,
+                    settings: $settings,
+                    selectedDate: $selectedDate,
+                    onOpenMapScreen: {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            isShowingMapScreen = true
+                        }
+                    }
+                )
+                .tabItem {
+                    Label("Hours", systemImage: "clock.fill")
+                }
+                .tag(AppTab.hours)
+
+                Text("Saved Stub")
+                    .tabItem {
+                        Label("Saved", systemImage: "bookmark.fill")
+                    }
+                    .tag(AppTab.saved)
+
+                Text("Guide Stub")
+                    .tabItem {
+                        Label("Guide", systemImage: "book.closed.fill")
+                    }
+                    .tag(AppTab.guide)
+
+                Text("Settings Stub")
+                    .tabItem {
+                        Label("Settings", systemImage: "gearshape.fill")
+                    }
+                    .tag(AppTab.settings)
+            }
+            .tint(.black)
+
+            if isShowingMapScreen {
+                MapOverlayView(
+                    selectedLocation: $locationManager.currentLocation,
+                    isPresented: $isShowingMapScreen,
+                    resolvePlaceName: { coord in
+                        await locationManager.resolvePlaceName(for: coord)
+                    }
+                )
+                .transition(.scale(scale: 0.95).combined(with: .opacity))
+            }
+        }
+        .task {
+            locationManager.requestInitialLocation()
+        }
+    }
 }

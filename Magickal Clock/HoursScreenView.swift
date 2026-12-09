@@ -1,0 +1,315 @@
+import SwiftUI
+import CoreLocation
+import Combine
+
+// MARK: - View-Layer Color Mapping
+
+private extension PlanetaryDay {
+    var headerBackgroundColor: Color {
+        switch self {
+        case .sunday:    return Color(red: 0.98, green: 0.84, blue: 0.15)
+        case .monday:    return Color(red: 0.48, green: 0.22, blue: 0.68)
+        case .tuesday:   return Color(red: 0.82, green: 0.14, blue: 0.16)
+        case .wednesday: return Color(red: 0.93, green: 0.48, blue: 0.12)
+        case .thursday:  return Color(red: 0.12, green: 0.38, blue: 0.78)
+        case .friday:    return Color(red: 0.14, green: 0.62, blue: 0.32)
+        case .saturday:  return Color.black
+        }
+    }
+
+    var headerForegroundColor: Color {
+        switch self {
+        case .sunday, .wednesday:
+            return .black
+        case .monday, .tuesday, .thursday, .friday, .saturday:
+            return .white
+        }
+    }
+}
+
+// MARK: - Hours Screen View
+
+struct HoursScreenView: View {
+    @Binding var location: ClockLocation
+    @Binding var settings: ClockSettings
+    @Binding var selectedDate: Date
+    @State private var currentHourID: Int?
+    @State private var selectedPlanet: Planet?
+    var calculator: PlanetaryHourCalculator = PlanetaryHourCalculator()
+    var onOpenMapScreen: () -> Void
+
+    @State private var now = Date()
+    private let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
+
+    private var schedule: PlanetarySchedule {
+        calculator.generateSchedule(
+            for: selectedDate,
+            coordinate: location.coordinate,
+            timeZone: location.timeZone
+        )
+    }
+
+    private var topBarDateFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEE, MMM d, yyyy"
+        return formatter
+    }
+
+    private var appHeaderView: some View {
+        HStack(spacing: 16) {
+            Spacer()
+
+            Text(topBarDateFormatter.string(from: selectedDate))
+                .font(.headline)
+                .lineLimit(1)
+
+            Button {
+                // Stub: save/bookmark current schedule or hour
+            } label: {
+                Image(systemName: "bookmark")
+                    .font(.title3)
+            }
+            .accessibilityLabel("Save")
+
+            Button {
+                // Stub: open date picker sheet
+            } label: {
+                Image(systemName: "calendar")
+                    .font(.title3)
+            }
+            .accessibilityLabel("Select Date")
+        }
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color(white: 0.95))
+    }
+
+    private var timeFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.timeZone = location.timeZone
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        formatter.locale = Locale(identifier: settings.use24HourTime ? "en_GB" : "en_US")
+        return formatter
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            appHeaderView
+            headerView
+            hoursListView
+            footerView
+        }
+        .sheet(item: $selectedPlanet) { planet in
+            PlanetDetailSheet(planet: planet)
+        }
+        .onReceive(timer) { tick in
+            now = tick
+            let activeID = schedule.hours.first(where: { $0.isCurrent(at: tick) })?.id
+            if activeID != currentHourID {
+                currentHourID = activeID
+            }
+        }
+    }
+
+    private var headerView: some View {
+        HStack {
+            Text("Sunrise: \(timeFormatter.string(from: schedule.sunrise))")
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("Ruler: \(schedule.rulingPlanet.rawValue)")
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            Text("(\(schedule.dayHourMinutes) min/hr)")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .font(.subheadline)
+        .foregroundColor(schedule.briahDay.headerForegroundColor)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(schedule.briahDay.headerBackgroundColor)
+    }
+
+    private var hoursListView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 1) {
+                    ForEach(schedule.hours) { hour in
+                        PlanetaryHourRow(
+                            hour: hour,
+                            isCurrent: hour.isCurrent(at: now),
+                            timeFormatter: timeFormatter,
+                            separator: settings.rangeSeparator
+                        )
+                        .id(hour.id)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            selectedPlanet = hour.planet
+                        }
+                    }
+                }
+            }
+            .background(Color(white: 0.92))
+            .onAppear {
+                if let current = schedule.hours.first(where: { $0.isCurrent(at: now) }) {
+                    proxy.scrollTo(current.id, anchor: .center)
+                }
+            }
+        }
+    }
+
+    private var footerView: some View {
+        HStack(spacing: 10) {
+            Text(location.name)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(location.formattedCoordinates)
+                .font(.caption.monospacedDigit())
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+
+            Button(action: onOpenMapScreen) {
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.title3)
+                    .foregroundColor(.accentColor)
+                    .padding(6)
+                    .background(Color.accentColor.opacity(0.12))
+                    .clipShape(Circle())
+            }
+            .accessibilityLabel("Open Map Screen")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial)
+        .overlay(Divider(), alignment: .top)
+    }
+}
+
+// MARK: - Subviews
+
+private struct PlanetaryHourRow: View {
+    let hour: PlanetaryHour
+    let isCurrent: Bool
+    let timeFormatter: DateFormatter
+    let separator: String
+
+    private var foregroundColor: Color {
+        if isCurrent { return .white }
+        return hour.isDaytime ? .black : .white
+    }
+
+    @ViewBuilder
+    private var rowBackground: some View {
+        if isCurrent {
+            Color.blue
+        } else if hour.isDaytime {
+            LinearGradient(
+                colors: [Color(white: 0.88), Color.white],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        } else {
+            Color.black
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(hour.planet.rawValue)
+                .font(.title2.weight(isCurrent ? .bold : .medium))
+                .lineLimit(1)
+                .frame(width: 104, alignment: .leading)
+
+            HStack(spacing: 0) {
+                Text(timeFormatter.string(from: hour.startTime))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(separator)
+                    .frame(width: 34, alignment: .center)
+
+                Text(timeFormatter.string(from: hour.endTime))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .font(.title3.monospacedDigit())
+            .lineLimit(1)
+
+            PlanetGlyphView(planet: hour.planet, tint: foregroundColor)
+                .frame(width: 34, height: 34)
+        }
+        .foregroundColor(foregroundColor)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(rowBackground)
+    }
+}
+
+private struct PlanetGlyphView: View {
+    let planet: Planet
+    let tint: Color
+
+    var body: some View {
+        if UIImage(named: planet.svgAssetName) != nil {
+            Image(planet.svgAssetName)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundColor(tint)
+        } else {
+            Text(planet.fallbackSymbol)
+                .font(.title2)
+                .foregroundColor(tint)
+        }
+    }
+}
+
+private struct PlanetDetailSheet: View {
+    let planet: Planet
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let info = planet.stubAttributes
+
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack(spacing: 12) {
+                        PlanetGlyphView(planet: planet, tint: .primary)
+                            .frame(width: 34, height: 34)
+                        Text(planet.rawValue)
+                            .font(.largeTitle.bold())
+                    }
+
+                    detailSection(title: "Overview", text: info.summary)
+                    detailSection(title: "Planetary Nature & Qualities", text: info.qualities)
+                    detailSection(title: "Correspondences", text: info.correspondences)
+                }
+                .padding()
+            }
+            .navigationTitle("Planetary Hour")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func detailSection(title: String, text: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.headline)
+            Text(text)
+                .font(.body)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(Color.black.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
