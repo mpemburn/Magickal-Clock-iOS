@@ -12,6 +12,7 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     private var hasSetInitialGPSLocation = false
 
     init(
+        // TODO: Create a prompt on first use: "Use this as your default location? Can be changed in Settings later."
         defaultLocation: ClockLocation = ClockLocation(
             name: "Locating...",
             coordinate: CLLocationCoordinate2D(latitude: 39.6396, longitude: -76.1986),

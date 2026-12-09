@@ -241,19 +241,73 @@ struct PlanetaryHourCalculator {
     }
 }
 
-struct PlanetAttributes: Equatable {
+struct PlanetaryAttributes {
     let summary: String
     let qualities: String
     let correspondences: String
+
+    static let fallback = PlanetaryAttributes(
+        summary: "Planetary details are currently unavailable.",
+        qualities: "Nature and qualities details are not yet available.",
+        correspondences: "Correspondences are not yet available."
+    )
 }
 
 extension Planet {
-    /// Placeholder content ready for your collaborator's astrological notes
-    var stubAttributes: PlanetAttributes {
-        PlanetAttributes(
-            summary: "Draft astrological overview for \(rawValue) — pending collaborator notes.",
-            qualities: "Nature / temperament notes for \(rawValue).",
-            correspondences: "Keywords, colors, metals, or traditional correspondences for \(rawValue)."
+    var attributes: PlanetaryAttributes {
+        guard let url = Bundle.main.url(forResource: rawValue.lowercased(), withExtension: "txt"),
+              let rawText = try? String(contentsOf: url, encoding: .utf8) else {
+            return .fallback
+        }
+        return Self.parseAttributes(from: rawText, fallback: .fallback)
+    }
+    
+    private static func parseAttributes(from text: String, fallback: PlanetaryAttributes) -> PlanetaryAttributes {
+        enum Section {
+            case none, overview, nature, correspondences
+        }
+
+        var currentSection: Section = .none
+        var overviewLines: [String] = []
+        var natureLines: [String] = []
+        var correspondencesLines: [String] = []
+
+        for line in text.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            switch trimmed {
+            case "Overview":
+                currentSection = .overview
+                continue
+            case "Nature":
+                currentSection = .nature
+                continue
+            case "Correspondences":
+                currentSection = .correspondences
+                continue
+            default:
+                break
+            }
+
+            switch currentSection {
+            case .none:
+                break
+            case .overview:
+                overviewLines.append(line)
+            case .nature:
+                natureLines.append(line)
+            case .correspondences:
+                correspondencesLines.append(line)
+            }
+        }
+
+        let summary = overviewLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let qualities = natureLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let correspondences = correspondencesLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return PlanetaryAttributes(
+            summary: summary.isEmpty ? fallback.summary : summary,
+            qualities: qualities.isEmpty ? fallback.qualities : qualities,
+            correspondences: correspondences.isEmpty ? fallback.correspondences : correspondences
         )
     }
 }

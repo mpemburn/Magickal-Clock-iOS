@@ -296,7 +296,7 @@ private struct PlanetDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let info = planet.stubAttributes
+        let info = planet.attributes
 
         NavigationStack {
             ScrollView {
@@ -309,7 +309,7 @@ private struct PlanetDetailSheet: View {
                     }
 
                     detailSection(title: "Overview", text: info.summary)
-                    detailSection(title: "Planetary Nature & Qualities", text: info.qualities)
+                    detailSection(title: "Planetary Nature and Qualities", text: info.qualities)
                     detailSection(title: "Correspondences", text: info.correspondences)
                 }
                 .padding()
@@ -324,17 +324,23 @@ private struct PlanetDetailSheet: View {
         }
     }
 
+    private func paragraphs(from text: String) -> [String] {
+        text
+            .components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
     private func detailSection(title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.headline)
-            Text(text)
-                .font(.body)
-                .foregroundStyle(.secondary)
+
+            ForEach(Array(paragraphs(from: text).enumerated()), id: \.offset) { _, paragraph in
+                Text(paragraph)
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(Color.black.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
