@@ -55,7 +55,8 @@ struct ContentView: View {
                     selectedLocation: $locationManager.currentLocation,
                     isPresented: $isShowingMapScreen,
                     resolvePlaceName: { coord in
-                        await locationManager.resolvePlaceName(for: coord)
+                        let clLocation = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
+                        return await locationManager.resolvePlaceName(for: clLocation) ?? "Selected Location"
                     }
                 )
                 .transition(.scale(scale: 0.95).combined(with: .opacity))

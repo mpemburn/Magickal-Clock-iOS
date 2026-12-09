@@ -153,10 +153,34 @@ struct HoursScreenView: View {
             }
             .background(Color(white: 0.92))
             .onAppear {
-                if let current = schedule.hours.first(where: { $0.isCurrent(at: now) }) {
-                    proxy.scrollTo(current.id, anchor: .center)
-                }
+                let activeID = schedule.hours.first(where: { $0.isCurrent(at: now) })?.id
+                currentHourID = activeID
+                scrollToActiveHour(id: activeID, using: proxy, animated: false)
             }
+            .onChange(of: currentHourID) { _, newID in
+                scrollToActiveHour(id: newID, using: proxy, animated: true)
+            }
+            .onChange(of: location) { _, _ in
+                let activeID = schedule.hours.first(where: { $0.isCurrent(at: now) })?.id
+                currentHourID = activeID
+                scrollToActiveHour(id: activeID, using: proxy, animated: true)
+            }
+            .onChange(of: selectedDate) { _, _ in
+                let activeID = schedule.hours.first(where: { $0.isCurrent(at: now) })?.id
+                currentHourID = activeID
+                scrollToActiveHour(id: activeID, using: proxy, animated: true)
+            }
+        }
+    }
+
+    private func scrollToActiveHour(id: Int?, using proxy: ScrollViewProxy, animated: Bool) {
+        guard let targetID = id else { return }
+        if animated {
+            withAnimation(.easeInOut(duration: 0.35)) {
+                proxy.scrollTo(targetID, anchor: .center)
+            }
+        } else {
+            proxy.scrollTo(targetID, anchor: .center)
         }
     }
 
@@ -218,27 +242,28 @@ private struct PlanetaryHourRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Text(hour.planet.rawValue)
                 .font(.title2.weight(isCurrent ? .bold : .medium))
                 .lineLimit(1)
-                .frame(width: 104, alignment: .leading)
+                .frame(width: 98, alignment: .leading)
 
-            HStack(spacing: 0) {
+            HStack(spacing: 4) {
                 Text(timeFormatter.string(from: hour.startTime))
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(separator)
-                    .frame(width: 34, alignment: .center)
+                    .frame(width: 26, alignment: .center)
 
                 Text(timeFormatter.string(from: hour.endTime))
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.title3.monospacedDigit())
+            .font(.body.monospacedDigit())
             .lineLimit(1)
+            .padding(.trailing, 8)
 
             PlanetGlyphView(planet: hour.planet, tint: foregroundColor)
-                .frame(width: 34, height: 34)
+                .frame(width: 32, height: 32)
         }
         .foregroundColor(foregroundColor)
         .padding(.horizontal, 14)

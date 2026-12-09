@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import MapKit
 
 @MainActor
 final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
@@ -8,7 +9,6 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     @Published var authorizationStatus: CLAuthorizationStatus
 
     private let manager = CLLocationManager()
-    private let geocoder = CLGeocoder()
     private var hasSetInitialGPSLocation = false
 
     init(
@@ -43,26 +43,20 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     }
 
     /// Reverse-geocodes any coordinate (used both for initial GPS and Map picks)
-    func resolvePlaceName(for coordinate: CLLocationCoordinate2D) async -> String {
-        let clLocation = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-        do {
-            let placemarks = try await geocoder.reverseGeocodeLocation(clLocation)
-            if let place = placemarks.first {
-                let parts = [place.locality ?? place.subAdministrativeArea, place.administrativeArea ?? place.country]
-                    .compactMap { $0 }
-                if !parts.isEmpty {
-                    return parts.joined(separator: ", ")
-                }
-                if let name = place.name {
-                    return name
-                }
-            }
-        } catch {
-            // Fall back to formatted coordinates
+    func resolvePlaceName(for location: CLLocation) async -> String? {
+        guard let request = MKReverseGeocodingRequest(location: location) else {
+            return nil
         }
-        return String(format: "%.2f°, %.2f°", coordinate.latitude, coordinate.longitude)
-    }
 
+        do {
+            let mapItems = try await request.mapItems
+            guard let item = mapItems.first else { return nil }
+            return item.addressRepresentations?.cityWithContext ?? item.name
+        } catch {
+            return nil
+        }
+    }
+    
     // MARK: - CLLocationManagerDelegate
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -82,15 +76,15 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
             self.hasSetInitialGPSLocation = true
 
             let coord = latest.coordinate
-            let name = await self.resolvePlaceName(for: coord)
+            let name = await self.resolvePlaceName(for: latest)
             self.currentLocation = ClockLocation(
-                name: name,
+                name: name ?? "Current Location",
                 coordinate: coord,
                 timeZone: .current
             )
         }
     }
-
+    
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
             if self.currentLocation.name == "Locating..." {
