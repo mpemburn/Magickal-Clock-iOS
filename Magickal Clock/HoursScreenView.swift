@@ -37,14 +37,26 @@ struct HoursScreenView: View {
     @State private var selectedPlanet: Planet?
     var calculator: PlanetaryHourCalculator = PlanetaryHourCalculator()
     var onOpenMapScreen: () -> Void
-
+    var onOpenDateScreen: () -> Void
+    
     @State private var now = Date()
     @Environment(\.scenePhase) private var scenePhase
     private let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
+    private var locationCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = location.timeZone
+        return cal
+    }
+
+    private var isViewingToday: Bool {
+        locationCalendar.isDate(selectedDate, inSameDayAs: now)
+    }
+    
     private var schedule: PlanetarySchedule {
-        calculator.generateSchedule(
-            for: now,
+        let targetDate = isViewingToday ? now : selectedDate
+        return calculator.generateSchedule(
+            for: targetDate,
             coordinate: location.coordinate,
             timeZone: location.timeZone
         )
@@ -52,10 +64,11 @@ struct HoursScreenView: View {
 
     private var topBarDateFormatter: DateFormatter {
         let formatter = DateFormatter()
+        formatter.timeZone = location.timeZone
         formatter.dateFormat = "EEEE, MMM d, yyyy"
         return formatter
     }
-
+    
     private var appHeaderView: some View {
         HStack(spacing: 16) {
             Spacer()
@@ -72,13 +85,12 @@ struct HoursScreenView: View {
             }
             .accessibilityLabel("Save")
 
-            Button {
-                // Stub: open date picker sheet
-            } label: {
+            Button(action: onOpenDateScreen) {
                 Image(systemName: "calendar")
                     .font(.title3)
             }
             .accessibilityLabel("Select Date")
+            
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, 16)
@@ -113,15 +125,17 @@ struct HoursScreenView: View {
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .active {
-                    let current = Date()
-                    now = current
-                    if !Calendar.current.isDate(selectedDate, inSameDayAs: current) {
-                        selectedDate = current
-                    }
-                    currentHourID = schedule.hours.first(where: { $0.isCurrent(at: current) })?.id
+            if newPhase == .active {
+                let current = Date()
+                now = current
+                var locationCal = Calendar(identifier: .gregorian)
+                locationCal.timeZone = location.timeZone
+                if !locationCal.isDate(selectedDate, inSameDayAs: current) {
+                    selectedDate = current
                 }
+                currentHourID = schedule.hours.first(where: { $0.isCurrent(at: current) })?.id
             }
+        }
     }
 
     private var headerView: some View {
@@ -150,7 +164,7 @@ struct HoursScreenView: View {
                     ForEach(schedule.hours) { hour in
                         PlanetaryHourRow(
                             hour: hour,
-                            isCurrent: hour.isCurrent(at: now),
+                            isCurrent: isViewingToday && hour.isCurrent(at: now),
                             timeFormatter: timeFormatter,
                             separator: settings.rangeSeparator
                         )

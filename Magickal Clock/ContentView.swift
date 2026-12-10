@@ -11,7 +11,8 @@ struct ContentView: View {
     @State private var selectedTab: AppTab = .hours
     @State private var selectedDate: Date = Date()
     @State private var isShowingMapScreen = false
-
+    @State private var isShowingDateScreen = false
+    
     var body: some View {
         ZStack {
             TabView(selection: $selectedTab) {
@@ -22,6 +23,11 @@ struct ContentView: View {
                     onOpenMapScreen: {
                         withAnimation(.easeInOut(duration: 0.25)) {
                             isShowingMapScreen = true
+                        }
+                    },
+                    onOpenDateScreen: {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            isShowingDateScreen = true
                         }
                     }
                 )
@@ -36,7 +42,7 @@ struct ContentView: View {
                     }
                     .tag(AppTab.saved)
 
-                Text("Guide Stub - v β.06")
+                Text("Guide Stub - v β.07")
                     .tabItem {
                         Label("Guide", systemImage: "book.closed.fill")
                     }
@@ -59,6 +65,15 @@ struct ContentView: View {
                         let clLocation = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
                         return await locationManager.resolvePlaceName(for: clLocation) ?? "Selected Location"
                     }
+                )
+                .transition(.scale(scale: 0.95).combined(with: .opacity))
+            }
+            if isShowingDateScreen {
+                DateOverlayView(
+                    selectedDate: $selectedDate,
+                    isPresented: $isShowingDateScreen,
+                    timeZone: locationManager.currentLocation.timeZone,
+                    coordinate: locationManager.currentLocation.coordinate
                 )
                 .transition(.scale(scale: 0.95).combined(with: .opacity))
             }
