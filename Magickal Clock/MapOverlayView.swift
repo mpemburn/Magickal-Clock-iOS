@@ -4,6 +4,7 @@ import MapKit
 struct MapOverlayView: View {
     @Binding var selectedLocation: ClockLocation
     @Binding var isPresented: Bool
+    let currentCoordinate: CLLocationCoordinate2D?
     let resolvePlaceName: (CLLocationCoordinate2D) async -> String
 
     @State private var cameraPosition: MapCameraPosition
@@ -21,10 +22,12 @@ struct MapOverlayView: View {
     init(
         selectedLocation: Binding<ClockLocation>,
         isPresented: Binding<Bool>,
+        currentCoordinate: CLLocationCoordinate2D? = nil,
         resolvePlaceName: @escaping (CLLocationCoordinate2D) async -> String
     ) {
         self._selectedLocation = selectedLocation
         self._isPresented = isPresented
+        self.currentCoordinate = currentCoordinate
         self.resolvePlaceName = resolvePlaceName
 
         let initialCoord = selectedLocation.wrappedValue.coordinate
@@ -61,7 +64,7 @@ struct MapOverlayView: View {
                         .mapControls {
                             MapCompass()
                             MapScaleView()
-                            MapUserLocationButton()
+                            //MapUserLocationButton()
                             MapPitchToggle()
                         }
                         .onMapCameraChange(frequency: .onEnd) { context in
@@ -73,10 +76,25 @@ struct MapOverlayView: View {
                             }
                         }
                     }
+                    VStack(spacing: 10) {
+                        Button {
+                            goToCurrentLocation()
+                        } label: {
+                            Image(systemName: "location.fill")
+                                .font(.headline)
+                                .frame(width: 36, height: 36)
+                        }
+                        //.disabled(currentCoordinate == nil)
+                        .foregroundStyle(currentCoordinate == nil ? .secondary : .primary)
+                        .background(.regularMaterial)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                        .accessibilityLabel("Use Current Location")
 
-                    zoomControls
-                        .padding(.trailing, 12)
-                        .padding(.bottom, 12)
+                        zoomControls
+                    }
+                    .padding(.trailing, 12)
+                    .padding(.bottom, 12)
                 }
 
                 footerBar
@@ -288,6 +306,20 @@ struct MapOverlayView: View {
         previewName = item.name ?? "Selected Place"
         previewTimeZone = resolvedTZ
         searchResults = []
+    }
+
+    private func goToCurrentLocation() {
+        guard let coord = currentCoordinate else { return }
+
+        let newRegion = MKCoordinateRegion(
+            center: coord,
+            span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
+        )
+        currentRegion = newRegion
+        withAnimation(.easeInOut(duration: 0.25)) {
+            cameraPosition = .region(newRegion)
+        }
+        updatePin(to: coord, customName: nil, timeZone: .current)
     }
 
     private func updatePin(to coordinate: CLLocationCoordinate2D, customName: String?, timeZone: TimeZone) {

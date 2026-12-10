@@ -7,6 +7,7 @@ import MapKit
 final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var currentLocation: ClockLocation
     @Published var authorizationStatus: CLAuthorizationStatus
+    @Published var deviceCoordinate: CLLocationCoordinate2D?
 
     private let manager = CLLocationManager()
     private var hasSetInitialGPSLocation = false
@@ -73,10 +74,12 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let latest = locations.last else { return }
         Task { @MainActor in
+            let coord = latest.coordinate
+            self.deviceCoordinate = coord
+
             guard !self.hasSetInitialGPSLocation else { return }
             self.hasSetInitialGPSLocation = true
 
-            let coord = latest.coordinate
             let name = await self.resolvePlaceName(for: latest)
             self.currentLocation = ClockLocation(
                 name: name ?? "Current Location",

@@ -36,7 +36,7 @@ struct ContentView: View {
                     }
                     .tag(AppTab.saved)
 
-                Text("Guide Stub - v β.05")
+                Text("Guide Stub - v β.06")
                     .tabItem {
                         Label("Guide", systemImage: "book.closed.fill")
                     }
@@ -54,6 +54,7 @@ struct ContentView: View {
                 MapOverlayView(
                     selectedLocation: $locationManager.currentLocation,
                     isPresented: $isShowingMapScreen,
+                    currentCoordinate: locationManager.deviceCoordinate,
                     resolvePlaceName: { coord in
                         let clLocation = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
                         return await locationManager.resolvePlaceName(for: clLocation) ?? "Selected Location"
