@@ -16,7 +16,8 @@ struct MapOverlayView: View {
     @State private var searchText = ""
     @State private var searchResults: [MKMapItem] = []
     @State private var isSearching = false
-
+    @State private var draftLocation: ClockLocation?
+    
     init(
         selectedLocation: Binding<ClockLocation>,
         isPresented: Binding<Bool>,
@@ -128,6 +129,7 @@ struct MapOverlayView: View {
                     coordinate: pinnedCoordinate,
                     timeZone: previewTimeZone
                 )
+                isPresented = false
                 dismiss()
             }
             .font(.headline)
@@ -309,7 +311,19 @@ struct MapOverlayView: View {
         let lonDir = coord.longitude >= 0 ? "E" : "W"
         return String(format: "%.4f° %@, %.4f° %@", abs(coord.latitude), latDir, abs(coord.longitude), lonDir)
     }
-
+    
+    private func useCurrentLocation(_ location: ClockLocation) {
+        let region = MKCoordinateRegion(
+            center: location.coordinate,
+            span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
+        )
+        currentRegion = region
+        cameraPosition = .region(region)
+        pinnedCoordinate = location.coordinate
+        previewName = location.name
+        previewTimeZone = location.timeZone
+    }
+    
     private func dismiss() {
         withAnimation(.easeInOut(duration: 0.25)) {
             isPresented = false

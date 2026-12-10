@@ -71,7 +71,7 @@ struct PlanetarySchedule: Equatable {
     let sunset: Date
     let dayHourMinutes: Int
     let rulingPlanet: Planet
-    let briahDay: PlanetaryDay
+    let planetaryDay: PlanetaryDay
     let hours: [PlanetaryHour]
 }
 
@@ -126,8 +126,8 @@ struct PlanetaryHourCalculator {
             : startOfDay
 
         let weekday = cal.component(.weekday, from: effectiveDate)
-        let briahDay = PlanetaryDay(rawValue: weekday) ?? .sunday
-        let ruler = briahDay.rulingPlanet
+        let planetaryDay = PlanetaryDay(rawValue: weekday) ?? .sunday
+        let ruler = planetaryDay.rulingPlanet
 
         let activeSun = isBeforeSunrise
             ? solarTimes(for: effectiveDate, coordinate: coordinate, calendar: cal)
@@ -179,7 +179,7 @@ struct PlanetaryHourCalculator {
             sunset: activeSun.sunset,
             dayHourMinutes: dayMinutes,
             rulingPlanet: ruler,
-            briahDay: briahDay,
+            planetaryDay: planetaryDay,
             hours: hours
         )
     }

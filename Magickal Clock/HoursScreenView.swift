@@ -39,11 +39,12 @@ struct HoursScreenView: View {
     var onOpenMapScreen: () -> Void
 
     @State private var now = Date()
+    @Environment(\.scenePhase) private var scenePhase
     private let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
     private var schedule: PlanetarySchedule {
         calculator.generateSchedule(
-            for: selectedDate,
+            for: now,
             coordinate: location.coordinate,
             timeZone: location.timeZone
         )
@@ -111,6 +112,16 @@ struct HoursScreenView: View {
                 currentHourID = activeID
             }
         }
+        .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    let current = Date()
+                    now = current
+                    if !Calendar.current.isDate(selectedDate, inSameDayAs: current) {
+                        selectedDate = current
+                    }
+                    currentHourID = schedule.hours.first(where: { $0.isCurrent(at: current) })?.id
+                }
+            }
     }
 
     private var headerView: some View {
@@ -126,10 +137,10 @@ struct HoursScreenView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.subheadline)
-        .foregroundColor(schedule.briahDay.headerForegroundColor)
+        .foregroundColor(schedule.planetaryDay.headerForegroundColor)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(schedule.briahDay.headerBackgroundColor)
+        .background(schedule.planetaryDay.headerBackgroundColor)
     }
 
     private var hoursListView: some View {
