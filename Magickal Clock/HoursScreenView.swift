@@ -33,6 +33,9 @@ struct HoursScreenView: View {
     @Binding var location: ClockLocation
     @Binding var settings: ClockSettings
     @Binding var selectedDate: Date
+    @ObservedObject var savedStore: SavedItemsStore
+    @State private var showingUnsaveConfirmation = false
+    @State private var showSavedToast = false
     @State private var currentHourID: Int?
     @State private var selectedPlanet: Planet?
     var calculator: PlanetaryHourCalculator = PlanetaryHourCalculator()
@@ -47,6 +50,10 @@ struct HoursScreenView: View {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = location.timeZone
         return cal
+    }
+
+    private var isCurrentDaySaved: Bool {
+        savedStore.isDaySaved(date: selectedDate, timeZone: location.timeZone)
     }
 
     private var isViewingToday: Bool {
@@ -78,13 +85,31 @@ struct HoursScreenView: View {
                 .lineLimit(1)
 
             Button {
-                // Stub: save/bookmark current schedule or hour
+                if isCurrentDaySaved {
+                    showingUnsaveConfirmation = true
+                } else {
+                    savedStore.toggleDay(
+                        date: selectedDate,
+                        rulingPlanet: schedule.rulingPlanet,
+                        timeZone: location.timeZone
+                    )
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showSavedToast = true
+                    }
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(1500))
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showSavedToast = false
+                        }
+                    }
+                }
             } label: {
-                Image(systemName: "bookmark")
+                Image(systemName: isCurrentDaySaved ? "bookmark.fill" : "bookmark")
                     .font(.title3)
+                    .foregroundStyle(isCurrentDaySaved ? .blue : .primary)
             }
-            .accessibilityLabel("Save")
-
+            .accessibilityLabel(isCurrentDaySaved ? "Remove Saved Day" : "Save Day")
+            
             Button(action: onOpenDateScreen) {
                 Image(systemName: "calendar")
                     .font(.title3)
@@ -136,7 +161,37 @@ struct HoursScreenView: View {
                 currentHourID = schedule.hours.first(where: { $0.isCurrent(at: current) })?.id
             }
         }
+        .confirmationDialog(
+            "Remove Saved Day?",
+            isPresented: $showingUnsaveConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Remove", role: .destructive) {
+                savedStore.toggleDay(
+                    date: selectedDate,
+                    rulingPlanet: schedule.rulingPlanet,
+                    timeZone: location.timeZone
+                )
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Remove \(topBarDateFormatter.string(from: selectedDate)) from Saved Days?")
+        }
+        .overlay(alignment: .top) {
+            if showSavedToast {
+                Label("Saved", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(.black.opacity(0.82), in: Capsule())
+                    .padding(.top, 56)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
     }
+    
 
     private var headerView: some View {
         HStack {

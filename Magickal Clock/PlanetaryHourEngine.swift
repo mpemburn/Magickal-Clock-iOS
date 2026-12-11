@@ -3,7 +3,7 @@ import CoreLocation
 
 // MARK: - Domain Models
 
-enum Planet: String, CaseIterable, Identifiable {
+enum Planet: String, CaseIterable, Identifiable, Codable {
     case sun = "Sun"
     case venus = "Venus"
     case mercury = "Mercury"

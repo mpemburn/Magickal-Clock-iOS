@@ -7,6 +7,7 @@ enum AppTab: Hashable {
 
 struct ContentView: View {
     @StateObject private var locationManager = LocationManager()
+    @StateObject private var savedStore = SavedItemsStore()
     @State private var settings = ClockSettings(use24HourTime: false, rangeSeparator: "to")
     @State private var selectedTab: AppTab = .hours
     @State private var selectedDate: Date = Date()
@@ -20,6 +21,7 @@ struct ContentView: View {
                     location: $locationManager.currentLocation,
                     settings: $settings,
                     selectedDate: $selectedDate,
+                    savedStore: savedStore,
                     onOpenMapScreen: {
                         withAnimation(.easeInOut(duration: 0.25)) {
                             isShowingMapScreen = true
@@ -36,13 +38,23 @@ struct ContentView: View {
                 }
                 .tag(AppTab.hours)
 
-                Text("Saved Stub")
-                    .tabItem {
-                        Label("Saved", systemImage: "bookmark.fill")
+                SavedScreenView(
+                    store: savedStore,
+                    onSelectDay: { savedDay in
+                        selectedDate = savedDay.date
+                        selectedTab = .hours
+                    },
+                    onSelectLocation: { savedLocation in
+                        locationManager.currentLocation = savedLocation.asClockLocation
+                        selectedTab = .hours
                     }
-                    .tag(AppTab.saved)
-
-                Text("Guide Stub - v β.07")
+                )
+                .tabItem {
+                    Label("Saved", systemImage: "bookmark.fill")
+                }
+                .tag(AppTab.saved)
+                
+                Text("Guide Stub - v β.08")
                     .tabItem {
                         Label("Guide", systemImage: "book.closed.fill")
                     }
