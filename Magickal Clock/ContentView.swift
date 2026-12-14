@@ -54,7 +54,7 @@ struct ContentView: View {
                 }
                 .tag(AppTab.saved)
                 
-                Text("Guide Stub - v β.08")
+                Text("Guide Stub - v β.09")
                     .tabItem {
                         Label("Guide", systemImage: "book.closed.fill")
                     }
@@ -73,6 +73,7 @@ struct ContentView: View {
                     selectedLocation: $locationManager.currentLocation,
                     isPresented: $isShowingMapScreen,
                     currentCoordinate: locationManager.deviceCoordinate,
+                    savedStore: savedStore,
                     resolvePlaceName: { coord in
                         let clLocation = CLLocation(latitude: coord.latitude, longitude: coord.longitude)
                         return await locationManager.resolvePlaceName(for: clLocation) ?? "Selected Location"

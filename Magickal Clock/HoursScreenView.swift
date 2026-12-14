@@ -1,23 +1,23 @@
-import SwiftUI
-import CoreLocation
 import Combine
+import CoreLocation
+import SwiftUI
 
 // MARK: - View-Layer Color Mapping
 
-private extension PlanetaryDay {
-    var headerBackgroundColor: Color {
+extension PlanetaryDay {
+    fileprivate var headerBackgroundColor: Color {
         switch self {
-        case .sunday:    return Color(red: 0.98, green: 0.84, blue: 0.15)
-        case .monday:    return Color(red: 0.48, green: 0.22, blue: 0.68)
-        case .tuesday:   return Color(red: 0.82, green: 0.14, blue: 0.16)
+        case .sunday: return Color(red: 0.98, green: 0.84, blue: 0.15)
+        case .monday: return Color(red: 0.48, green: 0.22, blue: 0.68)
+        case .tuesday: return Color(red: 0.82, green: 0.14, blue: 0.16)
         case .wednesday: return Color(red: 0.93, green: 0.48, blue: 0.12)
-        case .thursday:  return Color(red: 0.12, green: 0.38, blue: 0.78)
-        case .friday:    return Color(red: 0.14, green: 0.62, blue: 0.32)
-        case .saturday:  return Color.black
+        case .thursday: return Color(red: 0.12, green: 0.38, blue: 0.78)
+        case .friday: return Color(red: 0.14, green: 0.62, blue: 0.32)
+        case .saturday: return Color.black
         }
     }
 
-    var headerForegroundColor: Color {
+    fileprivate var headerForegroundColor: Color {
         switch self {
         case .sunday, .wednesday:
             return .black
@@ -41,10 +41,11 @@ struct HoursScreenView: View {
     var calculator: PlanetaryHourCalculator = PlanetaryHourCalculator()
     var onOpenMapScreen: () -> Void
     var onOpenDateScreen: () -> Void
-    
+
     @State private var now = Date()
     @Environment(\.scenePhase) private var scenePhase
-    private let timer = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
+    private let timer = Timer.publish(every: 15, on: .main, in: .common)
+        .autoconnect()
 
     private var locationCalendar: Calendar {
         var cal = Calendar(identifier: .gregorian)
@@ -59,7 +60,7 @@ struct HoursScreenView: View {
     private var isViewingToday: Bool {
         locationCalendar.isDate(selectedDate, inSameDayAs: now)
     }
-    
+
     private var schedule: PlanetarySchedule {
         let targetDate = isViewingToday ? now : selectedDate
         return calculator.generateSchedule(
@@ -75,7 +76,7 @@ struct HoursScreenView: View {
         formatter.dateFormat = "EEEE, MMM d, yyyy"
         return formatter
     }
-    
+
     private var appHeaderView: some View {
         HStack(spacing: 16) {
             Spacer()
@@ -104,18 +105,52 @@ struct HoursScreenView: View {
                     }
                 }
             } label: {
-                Image(systemName: isCurrentDaySaved ? "bookmark.fill" : "bookmark")
-                    .font(.title3)
-                    .foregroundStyle(isCurrentDaySaved ? .blue : .primary)
+                Image(
+                    systemName: isCurrentDaySaved ? "bookmark.fill" : "bookmark"
+                )
+                .font(.title3)
+                .foregroundStyle(isCurrentDaySaved ? .blue : .primary)
             }
-            .accessibilityLabel(isCurrentDaySaved ? "Remove Saved Day" : "Save Day")
-            
+            .accessibilityLabel(
+                isCurrentDaySaved ? "Remove Saved Day" : "Save Day"
+            )
+            .popover(
+                isPresented: $showingUnsaveConfirmation,
+                arrowEdge: .top
+            ) {
+                VStack(spacing: 12) {
+                    Text("Remove Saved Day?")
+                        .font(.headline)
+
+                    Text(
+                        "Remove \(topBarDateFormatter.string(from: selectedDate)) from Saved Days?"
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+
+                    Button("Remove", role: .destructive) {
+                        savedStore.toggleDay(
+                            date: selectedDate,
+                            rulingPlanet: schedule.rulingPlanet,
+                            timeZone: location.timeZone
+                        )
+                        showingUnsaveConfirmation = false
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red.opacity(0.15))
+                    .foregroundStyle(.red)
+                }
+                .padding()
+                .frame(width: 240)
+                .presentationCompactAdaptation(.popover)
+            }
+
             Button(action: onOpenDateScreen) {
                 Image(systemName: "calendar")
                     .font(.title3)
             }
             .accessibilityLabel("Select Date")
-            
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, 16)
@@ -128,7 +163,9 @@ struct HoursScreenView: View {
         formatter.timeZone = location.timeZone
         formatter.dateStyle = .none
         formatter.timeStyle = .short
-        formatter.locale = Locale(identifier: settings.use24HourTime ? "en_GB" : "en_US")
+        formatter.locale = Locale(
+            identifier: settings.use24HourTime ? "en_GB" : "en_US"
+        )
         return formatter
     }
 
@@ -144,7 +181,9 @@ struct HoursScreenView: View {
         }
         .onReceive(timer) { tick in
             now = tick
-            let activeID = schedule.hours.first(where: { $0.isCurrent(at: tick) })?.id
+            let activeID = schedule.hours.first(where: {
+                $0.isCurrent(at: tick)
+            })?.id
             if activeID != currentHourID {
                 currentHourID = activeID
             }
@@ -158,24 +197,10 @@ struct HoursScreenView: View {
                 if !locationCal.isDate(selectedDate, inSameDayAs: current) {
                     selectedDate = current
                 }
-                currentHourID = schedule.hours.first(where: { $0.isCurrent(at: current) })?.id
+                currentHourID =
+                    schedule.hours.first(where: { $0.isCurrent(at: current) })?
+                    .id
             }
-        }
-        .confirmationDialog(
-            "Remove Saved Day?",
-            isPresented: $showingUnsaveConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Remove", role: .destructive) {
-                savedStore.toggleDay(
-                    date: selectedDate,
-                    rulingPlanet: schedule.rulingPlanet,
-                    timeZone: location.timeZone
-                )
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Remove \(topBarDateFormatter.string(from: selectedDate)) from Saved Days?")
         }
         .overlay(alignment: .top) {
             if showSavedToast {
@@ -185,13 +210,12 @@ struct HoursScreenView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .background(.black.opacity(0.82), in: Capsule())
-                    .padding(.top, 56)
+                    .padding(.top, 99)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .allowsHitTesting(false)
             }
         }
     }
-    
 
     private var headerView: some View {
         HStack {
@@ -219,7 +243,8 @@ struct HoursScreenView: View {
                     ForEach(schedule.hours) { hour in
                         PlanetaryHourRow(
                             hour: hour,
-                            isCurrent: isViewingToday && hour.isCurrent(at: now),
+                            isCurrent: isViewingToday
+                                && hour.isCurrent(at: now),
                             timeFormatter: timeFormatter,
                             separator: settings.rangeSeparator
                         )
@@ -233,7 +258,9 @@ struct HoursScreenView: View {
             }
             .background(Color(white: 0.92))
             .onAppear {
-                let activeID = schedule.hours.first(where: { $0.isCurrent(at: now) })?.id
+                let activeID = schedule.hours.first(where: {
+                    $0.isCurrent(at: now)
+                })?.id
                 currentHourID = activeID
                 scrollToActiveHour(id: activeID, using: proxy, animated: false)
             }
@@ -241,19 +268,27 @@ struct HoursScreenView: View {
                 scrollToActiveHour(id: newID, using: proxy, animated: true)
             }
             .onChange(of: location) { _, _ in
-                let activeID = schedule.hours.first(where: { $0.isCurrent(at: now) })?.id
+                let activeID = schedule.hours.first(where: {
+                    $0.isCurrent(at: now)
+                })?.id
                 currentHourID = activeID
                 scrollToActiveHour(id: activeID, using: proxy, animated: true)
             }
             .onChange(of: selectedDate) { _, _ in
-                let activeID = schedule.hours.first(where: { $0.isCurrent(at: now) })?.id
+                let activeID = schedule.hours.first(where: {
+                    $0.isCurrent(at: now)
+                })?.id
                 currentHourID = activeID
                 scrollToActiveHour(id: activeID, using: proxy, animated: true)
             }
         }
     }
 
-    private func scrollToActiveHour(id: Int?, using proxy: ScrollViewProxy, animated: Bool) {
+    private func scrollToActiveHour(
+        id: Int?,
+        using proxy: ScrollViewProxy,
+        animated: Bool
+    ) {
         guard let targetID = id else { return }
         if animated {
             withAnimation(.easeInOut(duration: 0.35)) {
@@ -389,8 +424,14 @@ private struct PlanetDetailSheet: View {
                     }
 
                     detailSection(title: "Overview", text: info.summary)
-                    detailSection(title: "Planetary Nature and Qualities", text: info.qualities)
-                    detailSection(title: "Correspondences", text: info.correspondences)
+                    detailSection(
+                        title: "Planetary Nature and Qualities",
+                        text: info.qualities
+                    )
+                    detailSection(
+                        title: "Correspondences",
+                        text: info.correspondences
+                    )
                 }
                 .padding()
             }
@@ -416,7 +457,9 @@ private struct PlanetDetailSheet: View {
             Text(title)
                 .font(.headline)
 
-            ForEach(Array(paragraphs(from: text).enumerated()), id: \.offset) { _, paragraph in
+            ForEach(Array(paragraphs(from: text).enumerated()), id: \.offset) {
+                _,
+                paragraph in
                 Text(paragraph)
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)

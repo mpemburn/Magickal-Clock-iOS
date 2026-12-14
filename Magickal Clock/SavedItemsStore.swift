@@ -29,7 +29,7 @@ struct SavedLocation: Identifiable, Codable, Equatable {
         name: String,
         latitude: Double,
         longitude: Double,
-        timeZoneIdentifier: String
+        timeZoneIdentifier: String = TimeZone.current.identifier
     ) {
         self.id = id
         self.name = name
@@ -46,18 +46,33 @@ struct SavedLocation: Identifiable, Codable, Equatable {
         self.timeZoneIdentifier = clockLocation.timeZone.identifier
     }
 
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+
+    var timeZone: TimeZone {
+        TimeZone(identifier: timeZoneIdentifier) ?? .current
+    }
+
+    // Matches `savedLocation.asClockLocation` in ContentView
     var asClockLocation: ClockLocation {
         ClockLocation(
             name: name,
-            coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
-            timeZone: TimeZone(identifier: timeZoneIdentifier) ?? .current
+            coordinate: coordinate,
+            timeZone: timeZone
         )
     }
-
+    
     var formattedCoordinates: String {
-        let latDir = latitude >= 0 ? "N" : "S"
-        let lonDir = longitude >= 0 ? "E" : "W"
-        return String(format: "%.4f° %@, %.4f° %@", abs(latitude), latDir, abs(longitude), lonDir)
+        let latDirection = latitude >= 0 ? "N" : "S"
+        let lonDirection = longitude >= 0 ? "E" : "W"
+        return String(
+            format: "%.4f° %@, %.4f° %@",
+            abs(latitude),
+            latDirection,
+            abs(longitude),
+            lonDirection
+        )
     }
 }
 
@@ -78,6 +93,7 @@ final class SavedItemsStore: ObservableObject {
         self.savedDays = load([SavedDay].self, key: daysKey) ?? []
         self.savedLocations = load([SavedLocation].self, key: locationsKey) ?? []
     }
+    
 
     func toggleDay(date: Date, rulingPlanet: Planet, timeZone: TimeZone) {
         var cal = Calendar(identifier: .gregorian)
@@ -118,11 +134,11 @@ final class SavedItemsStore: ObservableObject {
     func isLocationSaved(_ location: ClockLocation) -> Bool {
         savedLocations.contains {
             $0.name == location.name &&
-            abs($0.latitude - location.coordinate.latitude) < 0.0001 &&
-            abs($0.longitude - location.coordinate.longitude) < 0.0001
+            abs($0.latitude - location.coordinate.latitude) < 0.00001 &&
+            abs($0.longitude - location.coordinate.longitude) < 0.00001
         }
     }
-
+    
     func deleteDays(at offsets: IndexSet) {
         savedDays.remove(atOffsets: offsets)
     }
@@ -130,7 +146,7 @@ final class SavedItemsStore: ObservableObject {
     func deleteLocations(at offsets: IndexSet) {
         savedLocations.remove(atOffsets: offsets)
     }
-
+    
     private func save<T: Encodable>(_ value: T, key: String) {
         if let data = try? JSONEncoder().encode(value) {
             UserDefaults.standard.set(data, forKey: key)

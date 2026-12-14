@@ -4,6 +4,7 @@ import MapKit
 struct MapOverlayView: View {
     @Binding var selectedLocation: ClockLocation
     @Binding var isPresented: Bool
+    @ObservedObject var savedStore: SavedItemsStore
     let currentCoordinate: CLLocationCoordinate2D?
     let resolvePlaceName: (CLLocationCoordinate2D) async -> String
 
@@ -18,16 +19,24 @@ struct MapOverlayView: View {
     @State private var searchResults: [MKMapItem] = []
     @State private var isSearching = false
     @State private var draftLocation: ClockLocation?
+    @State private var showSavedBanner = false
+    @State private var showRemoveConfirmation = false
+    
+    private var isCurrentLocationSaved: Bool {
+        savedStore.isLocationSaved(selectedLocation)
+    }
     
     init(
         selectedLocation: Binding<ClockLocation>,
         isPresented: Binding<Bool>,
         currentCoordinate: CLLocationCoordinate2D? = nil,
+        savedStore: SavedItemsStore,
         resolvePlaceName: @escaping (CLLocationCoordinate2D) async -> String
     ) {
         self._selectedLocation = selectedLocation
         self._isPresented = isPresented
         self.currentCoordinate = currentCoordinate
+        self._savedStore = ObservedObject(wrappedValue: savedStore)
         self.resolvePlaceName = resolvePlaceName
 
         let initialCoord = selectedLocation.wrappedValue.coordinate
@@ -135,12 +144,61 @@ struct MapOverlayView: View {
     }
 
     private var headerBar: some View {
-        HStack {
+        HStack(spacing: 12) {
             Text("Choose Location")
                 .font(.headline)
 
             Spacer()
 
+            Button {
+                if savedStore.isLocationSaved(selectedLocation) {
+                    showRemoveConfirmation = true
+                } else {
+                    savedStore.toggleLocation(selectedLocation)
+                    showSavedBanner = true
+                }
+            } label: {
+                let isSaved = savedStore.isLocationSaved(selectedLocation)
+                Label(
+                    isSaved ? "" : "",
+                    systemImage: isSaved ? "bookmark.fill" : "bookmark"
+                )
+            }
+            .confirmationDialog(
+                "Remove Saved Location?",
+                isPresented: $showRemoveConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Remove Location", role: .destructive) {
+                    savedStore.toggleLocation(selectedLocation)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Remove \(selectedLocation.name) from your saved locations?")
+            }
+            .overlay(alignment: .top) {
+                if showSavedBanner {
+                    Label("Saved", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .fixedSize()
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Color.black.opacity(0.88), in: Capsule())
+                        .padding(.top, -5)
+                        .padding(.trailing, 150)
+                        .zIndex(100)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .task {
+                            try? await Task.sleep(for: .milliseconds(1500))
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                showSavedBanner = false
+                            }
+                        }
+                    }
+            }
+            .animation(.easeInOut(duration: 0.2), value: showSavedBanner)
+            
             Button("Done") {
                 selectedLocation = ClockLocation(
                     name: previewName,
