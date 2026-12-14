@@ -186,7 +186,7 @@ struct MapOverlayView: View {
                         .padding(.vertical, 10)
                         .background(Color.black.opacity(0.88), in: Capsule())
                         .padding(.top, -5)
-                        .padding(.trailing, 150)
+                        .padding(.trailing, 130)
                         .zIndex(100)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                         .task {
