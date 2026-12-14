@@ -10,11 +10,21 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/gonzalezreal/swift-markdown-ui",
+      "version": {
+        "up-to-next-major-version": "2.4.1",
+      },
+    },
+  ],
   "files": [
     { "path": "Magickal-Clock-Info.plist" },
     { "kind": "folder", "path": "Magickal Clock", "target-membership": [ "Magickal Clock" ] },
     { "kind": "folder", "path": "Magickal ClockTests", "target-membership": [ "Magickal ClockTests" ] },
     { "kind": "folder", "path": "Magickal ClockUITests", "target-membership": [ "Magickal ClockUITests" ] },
+    { "kind": "group", "name": "Frameworks" },
     {
       "kind": "group",
       "name": "Products",
@@ -35,6 +45,13 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "swift-markdown-ui",
+          "product-name": "MarkdownUI",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",

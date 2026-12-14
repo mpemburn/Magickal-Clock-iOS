@@ -54,12 +54,12 @@ struct ContentView: View {
                 }
                 .tag(AppTab.saved)
                 
-                Text("Guide Stub - v β.09")
+                GuideView()
                     .tabItem {
                         Label("Guide", systemImage: "book.closed.fill")
                     }
                     .tag(AppTab.guide)
-
+                
                 Text("Settings Stub")
                     .tabItem {
                         Label("Settings", systemImage: "gearshape.fill")
