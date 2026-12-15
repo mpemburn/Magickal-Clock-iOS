@@ -180,7 +180,7 @@ struct MapOverlayView: View {
                 Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                     .font(.title3)
             }
-            .padding(.trailing, 2)
+            .padding(.trailing, 0)
             .confirmationDialog(
                 "Remove Saved Location?",
                 isPresented: $showRemoveConfirmation,
