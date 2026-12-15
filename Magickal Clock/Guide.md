@@ -1,5 +1,5 @@
 # Magickal Clock
-## Guide  for version β.11
+## Guide  for version β.12
 
 Welcome to the **Magickal Clock**, a planetary hour calculator and timing companion designed around traditional astrological hours, local solar times, and personal location and date tracking.
 
