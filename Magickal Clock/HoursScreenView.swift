@@ -246,7 +246,8 @@ struct HoursScreenView: View {
                             isCurrent: isViewingToday
                                 && hour.isCurrent(at: now),
                             timeFormatter: timeFormatter,
-                            separator: settings.rangeSeparator
+                            separator: settings.rangeSeparator,
+                            rowStyle: settings.dayNightRowStyle
                         )
                         .id(hour.id)
                         .contentShape(Rectangle())
@@ -335,27 +336,48 @@ private struct PlanetaryHourRow: View {
     let isCurrent: Bool
     let timeFormatter: DateFormatter
     let separator: String
-
+    let rowStyle: DayNightRowStyle
+    
     private var foregroundColor: Color {
         if isCurrent { return .white }
-        return hour.isDaytime ? .black : .white
+        switch rowStyle {
+        case .activeHourOnly:
+            return .primary
+        case .fullShading, .subtleTint, .highContrastFlat:
+            return hour.isDaytime ? .black : .white
+        }
     }
-
+    
     @ViewBuilder
     private var rowBackground: some View {
         if isCurrent {
             Color.blue
-        } else if hour.isDaytime {
-            LinearGradient(
-                colors: [Color(white: 0.88), Color.white],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
         } else {
-            Color.black
+            switch rowStyle {
+            case .fullShading:
+                if hour.isDaytime {
+                    LinearGradient(
+                        colors: [Color(white: 0.88), Color.white],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                } else {
+                    Color.black
+                }
+            case .subtleTint:
+                if hour.isDaytime {
+                    Color(red: 0.99, green: 0.98, blue: 0.94)
+                } else {
+                    Color(white: 0.14)
+                }
+            case .highContrastFlat:
+                hour.isDaytime ? Color.white : Color.black
+            case .activeHourOnly:
+                Color(white: 0.96)
+            }
         }
     }
-
+    
     var body: some View {
         HStack(spacing: 10) {
             Text(hour.planet.rawValue)
@@ -392,17 +414,11 @@ private struct PlanetGlyphView: View {
     let tint: Color
 
     var body: some View {
-        if UIImage(named: planet.svgAssetName) != nil {
-            Image(planet.svgAssetName)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .foregroundColor(tint)
-        } else {
-            Text(planet.fallbackSymbol)
-                .font(.title2)
-                .foregroundColor(tint)
-        }
+        Image(planet.svgAssetName)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .foregroundColor(tint)
     }
 }
 

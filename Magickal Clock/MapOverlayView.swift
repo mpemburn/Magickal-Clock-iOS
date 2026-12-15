@@ -1,5 +1,5 @@
-import SwiftUI
 import MapKit
+import SwiftUI
 
 struct MapOverlayView: View {
     @Binding var selectedLocation: ClockLocation
@@ -21,11 +21,11 @@ struct MapOverlayView: View {
     @State private var draftLocation: ClockLocation?
     @State private var showSavedBanner = false
     @State private var showRemoveConfirmation = false
-    
+
     private var isCurrentLocationSaved: Bool {
         savedStore.isLocationSaved(selectedLocation)
     }
-    
+
     init(
         selectedLocation: Binding<ClockLocation>,
         isPresented: Binding<Bool>,
@@ -45,8 +45,12 @@ struct MapOverlayView: View {
             span: MKCoordinateSpan(latitudeDelta: 0.25, longitudeDelta: 0.25)
         )
         self._pinnedCoordinate = State(initialValue: initialCoord)
-        self._previewName = State(initialValue: selectedLocation.wrappedValue.name)
-        self._previewTimeZone = State(initialValue: selectedLocation.wrappedValue.timeZone)
+        self._previewName = State(
+            initialValue: selectedLocation.wrappedValue.name
+        )
+        self._previewTimeZone = State(
+            initialValue: selectedLocation.wrappedValue.timeZone
+        )
         self._currentRegion = State(initialValue: initialRegion)
         self._cameraPosition = State(initialValue: .region(initialRegion))
     }
@@ -80,8 +84,15 @@ struct MapOverlayView: View {
                             currentRegion = context.region
                         }
                         .onTapGesture { screenPoint in
-                            if let coord = proxy.convert(screenPoint, from: .local) {
-                                updatePin(to: coord, customName: nil, timeZone: .current)
+                            if let coord = proxy.convert(
+                                screenPoint,
+                                from: .local
+                            ) {
+                                updatePin(
+                                    to: coord,
+                                    customName: nil,
+                                    timeZone: .current
+                                )
                             }
                         }
                     }
@@ -94,9 +105,16 @@ struct MapOverlayView: View {
                                 .frame(width: 36, height: 36)
                         }
                         //.disabled(currentCoordinate == nil)
-                        .foregroundStyle(currentCoordinate == nil ? .secondary : .primary)
+                        .foregroundStyle(
+                            currentCoordinate == nil ? .secondary : .primary
+                        )
                         .background(.regularMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                        )
                         .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
                         .accessibilityLabel("Use Current Location")
 
@@ -159,11 +177,10 @@ struct MapOverlayView: View {
                 }
             } label: {
                 let isSaved = savedStore.isLocationSaved(selectedLocation)
-                Label(
-                    isSaved ? "" : "",
-                    systemImage: isSaved ? "bookmark.fill" : "bookmark"
-                )
+                Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                    .font(.title3)
             }
+            .padding(.trailing, 2)
             .confirmationDialog(
                 "Remove Saved Location?",
                 isPresented: $showRemoveConfirmation,
@@ -174,7 +191,9 @@ struct MapOverlayView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Remove \(selectedLocation.name) from your saved locations?")
+                Text(
+                    "Remove \(selectedLocation.name) from your saved locations?"
+                )
             }
             .overlay(alignment: .top) {
                 if showSavedBanner {
@@ -195,10 +214,10 @@ struct MapOverlayView: View {
                                 showSavedBanner = false
                             }
                         }
-                    }
+                }
             }
             .animation(.easeInOut(duration: 0.2), value: showSavedBanner)
-            
+
             Button("Done") {
                 selectedLocation = ClockLocation(
                     name: previewName,
@@ -264,10 +283,12 @@ struct MapOverlayView: View {
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.primary)
 
-                            if let subtitle = item.addressRepresentations?.fullAddress(
-                                includingRegion: true,
-                                singleLine: true
-                            ) {
+                            if let subtitle = item.addressRepresentations?
+                                .fullAddress(
+                                    includingRegion: true,
+                                    singleLine: true
+                                )
+                            {
                                 Text(subtitle)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -309,11 +330,20 @@ struct MapOverlayView: View {
     }
 
     private func zoom(by factor: Double) {
-        let newLatDelta = min(max(currentRegion.span.latitudeDelta * factor, 0.002), 120.0)
-        let newLonDelta = min(max(currentRegion.span.longitudeDelta * factor, 0.002), 120.0)
+        let newLatDelta = min(
+            max(currentRegion.span.latitudeDelta * factor, 0.002),
+            120.0
+        )
+        let newLonDelta = min(
+            max(currentRegion.span.longitudeDelta * factor, 0.002),
+            120.0
+        )
         let updatedRegion = MKCoordinateRegion(
             center: currentRegion.center,
-            span: MKCoordinateSpan(latitudeDelta: newLatDelta, longitudeDelta: newLonDelta)
+            span: MKCoordinateSpan(
+                latitudeDelta: newLatDelta,
+                longitudeDelta: newLonDelta
+            )
         )
         withAnimation(.easeInOut(duration: 0.2)) {
             currentRegion = updatedRegion
@@ -380,7 +410,11 @@ struct MapOverlayView: View {
         updatePin(to: coord, customName: nil, timeZone: .current)
     }
 
-    private func updatePin(to coordinate: CLLocationCoordinate2D, customName: String?, timeZone: TimeZone) {
+    private func updatePin(
+        to coordinate: CLLocationCoordinate2D,
+        customName: String?,
+        timeZone: TimeZone
+    ) {
         pinnedCoordinate = coordinate
         previewTimeZone = timeZone
         if let customName {
@@ -399,9 +433,15 @@ struct MapOverlayView: View {
     private func formatCoordinates(_ coord: CLLocationCoordinate2D) -> String {
         let latDir = coord.latitude >= 0 ? "N" : "S"
         let lonDir = coord.longitude >= 0 ? "E" : "W"
-        return String(format: "%.4f° %@, %.4f° %@", abs(coord.latitude), latDir, abs(coord.longitude), lonDir)
+        return String(
+            format: "%.4f° %@, %.4f° %@",
+            abs(coord.latitude),
+            latDir,
+            abs(coord.longitude),
+            lonDir
+        )
     }
-    
+
     private func useCurrentLocation(_ location: ClockLocation) {
         let region = MKCoordinateRegion(
             center: location.coordinate,
@@ -413,7 +453,7 @@ struct MapOverlayView: View {
         previewName = location.name
         previewTimeZone = location.timeZone
     }
-    
+
     private func dismiss() {
         withAnimation(.easeInOut(duration: 0.25)) {
             isPresented = false

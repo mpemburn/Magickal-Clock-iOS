@@ -23,8 +23,19 @@ enum Planet: String, CaseIterable, Identifiable, Codable {
         return Self.chaldeanOrder[(index + 1) % Self.chaldeanOrder.count]
     }
 
-    var svgAssetName: String { rawValue }
 
+    var assetName: String {
+        switch self {
+        case .saturn:  "saturn"
+        case .jupiter: "jupiter"
+        case .mars:    "mars"
+        case .sun:     "sun"
+        case .venus:   "venus"
+        case .mercury: "mercury"
+        case .moon:    "moon"
+        }
+    }
+    
     var fallbackSymbol: String {
         switch self {
         case .sun:     return "☉"
@@ -36,6 +47,9 @@ enum Planet: String, CaseIterable, Identifiable, Codable {
         case .mars:    return "♂"
         }
     }
+    
+    var svgAssetName: String { assetName }
+
 }
 
 enum PlanetaryDay: Int {
@@ -75,11 +89,6 @@ struct PlanetarySchedule: Equatable {
     let hours: [PlanetaryHour]
 }
 
-struct ClockSettings: Equatable {
-    var use24HourTime: Bool = false
-    var rangeSeparator: String = "to"
-}
-
 struct ClockLocation: Equatable {
     var name: String
     var coordinate: CLLocationCoordinate2D
@@ -97,8 +106,10 @@ struct ClockLocation: Equatable {
         let lonDir = coordinate.longitude >= 0 ? "E" : "W"
         return String(
             format: "%.4f° %@, %.4f° %@",
-            abs(coordinate.latitude), latDir,
-            abs(coordinate.longitude), lonDir
+            abs(coordinate.latitude),
+            latDir,
+            coordinate.longitude,
+            lonDir
         )
     }
 }

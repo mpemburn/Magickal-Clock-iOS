@@ -8,11 +8,13 @@ enum AppTab: Hashable {
 struct ContentView: View {
     @StateObject private var locationManager = LocationManager()
     @StateObject private var savedStore = SavedItemsStore()
-    @State private var settings = ClockSettings(use24HourTime: false, rangeSeparator: "to")
+//    @State private var settings = ClockSettings(use24HourTime: false, rangeSeparator: "to")
     @State private var selectedTab: AppTab = .hours
     @State private var selectedDate: Date = Date()
     @State private var isShowingMapScreen = false
     @State private var isShowingDateScreen = false
+    @State private var settings = ClockSettings()
+    @State private var showingSettings = false
     
     var body: some View {
         ZStack {
@@ -60,9 +62,9 @@ struct ContentView: View {
                     }
                     .tag(AppTab.guide)
                 
-                Text("Settings Stub")
+                SettingsView(settings: $settings)
                     .tabItem {
-                        Label("Settings", systemImage: "gearshape.fill")
+                        Label("Settings", systemImage: "gearshape")
                     }
                     .tag(AppTab.settings)
             }

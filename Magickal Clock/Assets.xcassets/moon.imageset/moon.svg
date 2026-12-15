@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 24 24"
+   width="24"
+   height="24"
+   fill="none"
+   stroke="currentColor"
+   stroke-width="2"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="moon.svg"
+   inkscape:version="1.4 (e7c3feb1, 2024-10-09)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="18.736756"
+     inkscape:cx="12.488821"
+     inkscape:cy="11.36803"
+     inkscape:window-width="1104"
+     inkscape:window-height="573"
+     inkscape:window-x="0"
+     inkscape:window-y="33"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg1" />
+  <path
+     d="M 17.262728,11.248094 C 17.328533,9.356765 16.654268,7.5397866 15.352539,6.136278 14.050287,4.7326105 12.28147,3.9223217 10.370214,3.8503282 9.6609208,3.8255576 8.9407783,3.9061005 8.2558289,4.0843881 8.0400441,4.1478968 7.8676911,4.3548384 7.8592081,4.5913884 c -0.00848,0.2365542 0.1405632,0.4564743 0.3587137,0.5242149 2.5251552,0.892784 4.1693192,3.293246 4.0740902,5.9792397 -0.09575,2.685832 -1.906134,4.947902 -4.5100644,5.63826 -0.235188,0.05749 -0.4080656,0.264265 -0.4160244,0.500979 -0.00832,0.236028 0.1405633,0.456473 0.3587142,0.524214 l 0.2375532,0.07377 c 0.594147,0.184496 1.2135697,0.289446 1.8374899,0.309547 3.9532385,0.141454 7.2755495,-2.932727 7.4369325,-6.87978 M 9.8498008,17.07106 9.7307616,17.034098 C 11.86449,15.828603 13.249175,13.607985 13.341268,11.072808 13.4332,8.5381549 12.217262,6.22697 10.207767,4.864148 l 0.09911,0.030791 c 1.634687,0.051657 3.138471,0.7359561 4.245798,1.9267261 1.087761,1.1852741 1.65147,2.728736 1.579723,4.3577639 -0.127543,3.349243 -2.960833,5.966963 -6.3100777,5.839421"
+     fill="currentColor"
+     fill-rule="nonzero"
+     id="path1"
+     sodipodi:nodetypes="ccccsccccsscccccccccc"
+     style="stroke-width:0.109821" />
+</svg>
