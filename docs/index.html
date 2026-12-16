@@ -1,12 +1,133 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>The Magickal Clock</title>
-  <meta name="description" content="">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magickal Clock — Support &amp; Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --fg: #1d1d1f;
+      --muted: #6e6e73;
+      --card: #ffffff;
+      --border: #d2d2d7;
+      --accent: #0066cc;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111113;
+        --fg: #f5f5f7;
+        --muted: #a1a1a6;
+        --card: #1c1c1e;
+        --border: #38383a;
+        --accent: #409cff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 2rem;
+    }
+    h1 {
+      font-size: 2rem;
+      margin: 0 0 0.25rem 0;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 0 0 0.75rem 0;
+    }
+    p {
+      margin: 0 0 0.9rem 0;
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-top: 2rem;
+    }
+  </style>
 </head>
 <body>
-Placeholder
+<main>
+  <header>
+    <h1>Magickal Clock</h1>
+    <p class="subtitle">Planetary &amp; Solar Hours for iOS</p>
+  </header>
+
+  <section id="about">
+    <h2>About</h2>
+    <p>
+      Magickal Clock calculates traditional planetary and solar hours based on local sunrise and sunset times, along with lunar phase information.
+    </p>
+    <p>
+      <!-- Optional: Mention the 501(c)(3) cause you support here -->
+      Created in support of <a href="https://www.newalexandrianlibrary.com/donations.html" target="_blank" rel="noopener">New Alexandrian Library</a> of the Assembly of the Sacred Wheel, a 501(c)(3) nonprofit organization.
+    </p>
+  </section>
+
+  <section id="support">
+    <h2>Support</h2>
+    <p>
+      Need assistance, want to report an issue, or have a suggestion? Use the <strong>Contact Support</strong> option inside the app under <strong>Settings &rarr; About</strong>.
+    </p>
+    <p>
+      You can also submit a report or question directly through our
+      <a href="https://github.com/mpemburn/Magickal-Clock-iOS/issues" target="_blank" rel="noopener">GitHub Issues page</a>.
+    </p>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy Policy</h2>
+    <p><strong>Effective Date:</strong> December 2026</p>
+    <p>
+      Magickal Clock is built with your privacy in mind. We do not collect, store, sell, or share any personal data.
+    </p>
+    <p>
+      <strong>Location Data:</strong> If you grant location permission, your device's coordinates are used strictly on-device to calculate local sunrise, sunset, and planetary hours. Your location is never transmitted to an external server or logged.
+    </p>
+    <p>
+      <strong>Analytics &amp; Tracking:</strong> Magickal Clock contains no third-party advertising, analytics SDKs, or user tracking technologies.
+    </p>
+  </section>
+
+  <footer>
+    &copy; 2026 Mark W. Pemburn. All rights reserved.
+  </footer>
+</main>
 </body>
 </html>
 
