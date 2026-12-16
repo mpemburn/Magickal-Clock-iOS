@@ -89,6 +89,7 @@ struct PlanetarySchedule: Equatable {
     let hours: [PlanetaryHour]
 }
 
+
 struct ClockLocation: Equatable {
     var name: String
     var coordinate: CLLocationCoordinate2D
@@ -252,28 +253,49 @@ struct PlanetaryHourCalculator {
     }
 }
 
-struct PlanetaryAttributes {
-    let summary: String
-    let qualities: String
-    let correspondences: String
-
-    static let fallback = PlanetaryAttributes(
-        summary: "Planetary details are currently unavailable.",
-        qualities: "Nature and qualities details are not yet available.",
-        correspondences: "Correspondences are not yet available."
-    )
-}
-
 extension Planet {
-    var attributes: PlanetaryAttributes {
+    func attributes(
+        for date: Date,
+        startTime: Date,
+        endTime: Date,
+        moonPhase: SimpleMoonPhase
+    ) -> PlanetaryAttributes {
+        let fallback = PlanetaryAttributes.fallback(
+            date: date,
+            startTime: startTime,
+            endTime: endTime,
+            moonPhase: moonPhase,
+            glyph: fallbackSymbol,
+            planetName: rawValue
+        )
+
         guard let url = Bundle.main.url(forResource: rawValue.lowercased(), withExtension: "txt"),
               let rawText = try? String(contentsOf: url, encoding: .utf8) else {
-            return .fallback
+            return fallback
         }
-        return Self.parseAttributes(from: rawText, fallback: .fallback)
+
+        return Self.parseAttributes(
+            from: rawText,
+            date: date,
+            startTime: startTime,
+            endTime: endTime,
+            moonPhase: moonPhase,
+            glyph: fallbackSymbol,
+            planetName: rawValue,
+            fallback: fallback
+        )
     }
-    
-    private static func parseAttributes(from text: String, fallback: PlanetaryAttributes) -> PlanetaryAttributes {
+
+    private static func parseAttributes(
+        from text: String,
+        date: Date,
+        startTime: Date,
+        endTime: Date,
+        moonPhase: SimpleMoonPhase,
+        glyph: String,
+        planetName: String,
+        fallback: PlanetaryAttributes
+    ) -> PlanetaryAttributes {
         enum Section {
             case none, overview, nature, correspondences
         }
@@ -311,13 +333,19 @@ extension Planet {
             }
         }
 
-        let summary = overviewLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        let qualities = natureLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let overview = overviewLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let natureAndQualities = natureLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         let correspondences = correspondencesLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
 
         return PlanetaryAttributes(
-            summary: summary.isEmpty ? fallback.summary : summary,
-            qualities: qualities.isEmpty ? fallback.qualities : qualities,
+            date: date,
+            startTime: startTime,
+            endTime: endTime,
+            moonPhase: moonPhase,
+            glyph: glyph,
+            planetName: planetName,
+            overview: overview.isEmpty ? fallback.overview : overview,
+            natureAndQualities: natureAndQualities.isEmpty ? fallback.natureAndQualities : natureAndQualities,
             correspondences: correspondences.isEmpty ? fallback.correspondences : correspondences
         )
     }

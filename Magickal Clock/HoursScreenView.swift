@@ -37,7 +37,7 @@ struct HoursScreenView: View {
     @State private var showingUnsaveConfirmation = false
     @State private var showSavedToast = false
     @State private var currentHourID: Int?
-    @State private var selectedPlanet: Planet?
+    @State private var selectedHourDetail: SelectedHourDetail?
     var calculator: PlanetaryHourCalculator = PlanetaryHourCalculator()
     var onOpenMapScreen: () -> Void
     var onOpenDateScreen: () -> Void
@@ -176,8 +176,21 @@ struct HoursScreenView: View {
             hoursListView
             footerView
         }
-        .sheet(item: $selectedPlanet) { planet in
-            PlanetDetailSheet(planet: planet)
+        .sheet(item: $selectedHourDetail) { detail in
+            let comps = Calendar.current.dateComponents([.year, .month, .day], from: detail.date)
+            let moonPhase = SimpleMoonPhase.phase(
+                year: comps.year ?? 2026,
+                month: comps.month ?? 12,
+                day: comps.day ?? 16
+            )
+
+            PlanetDetailSheet(
+                planet: detail.hour.planet,
+                date: detail.date,
+                startTime: detail.hour.startTime,
+                endTime: detail.hour.endTime,
+                moonPhase: moonPhase
+            )
         }
         .onReceive(timer) { tick in
             now = tick
@@ -252,7 +265,11 @@ struct HoursScreenView: View {
                         .id(hour.id)
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            selectedPlanet = hour.planet
+                            selectedHourDetail = SelectedHourDetail(
+                                id: hour.id,
+                                hour: hour,
+                                date: selectedDate
+                            )
                         }
                     }
                 }
@@ -331,13 +348,19 @@ struct HoursScreenView: View {
 
 // MARK: - Subviews
 
+private struct SelectedHourDetail: Identifiable {
+    let id: Int
+    let hour: PlanetaryHour
+    let date: Date
+}
+
 private struct PlanetaryHourRow: View {
     let hour: PlanetaryHour
     let isCurrent: Bool
     let timeFormatter: DateFormatter
     let separator: String
     let rowStyle: DayNightRowStyle
-    
+
     private var foregroundColor: Color {
         if isCurrent { return .white }
         switch rowStyle {
@@ -347,7 +370,7 @@ private struct PlanetaryHourRow: View {
             return hour.isDaytime ? .black : .white
         }
     }
-    
+
     @ViewBuilder
     private var rowBackground: some View {
         if isCurrent {
@@ -377,7 +400,7 @@ private struct PlanetaryHourRow: View {
             }
         }
     }
-    
+
     var body: some View {
         HStack(spacing: 10) {
             Text(hour.planet.rawValue)
@@ -424,14 +447,49 @@ private struct PlanetGlyphView: View {
 
 private struct PlanetDetailSheet: View {
     let planet: Planet
+    let date: Date
+    let startTime: Date
+    let endTime: Date
+    let moonPhase: SimpleMoonPhase
+
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let info = planet.attributes
+        let info = planet.attributes(
+            for: date,
+            startTime: startTime,
+            endTime: endTime,
+            moonPhase: moonPhase
+        )
 
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    Text(info.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year()))
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .center)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text("Start:").fontWeight(.semibold)
+                            Text(info.startTime.formatted(date: .omitted, time: .shortened))
+                        }
+                        HStack(spacing: 6) {
+                            Text("End:").fontWeight(.semibold)
+                            Text(info.endTime.formatted(date: .omitted, time: .shortened))
+                        }
+                        HStack(spacing: 8) {
+                            Text("Moon:").fontWeight(.semibold)
+                            Text(info.moonPhase.displayTitle)
+                            Text(info.moonPhase.emoji)
+                        }
+                        HStack(spacing: 6) {
+                            Text("Days until Full Moon:").fontWeight(.semibold)
+                            Text("\(info.moonPhase.daysUntilFullMoon)")
+                        }
+                    }
+                    .font(.subheadline)
+
                     HStack(spacing: 12) {
                         PlanetGlyphView(planet: planet, tint: .primary)
                             .frame(width: 34, height: 34)
@@ -439,47 +497,29 @@ private struct PlanetDetailSheet: View {
                             .font(.largeTitle.bold())
                     }
 
-                    detailSection(title: "Overview", text: info.summary)
-                    detailSection(
-                        title: "Planetary Nature and Qualities",
-                        text: info.qualities
-                    )
-                    detailSection(
-                        title: "Correspondences",
-                        text: info.correspondences
-                    )
+                    detailSection(title: "Overview", text: info.overview)
+                    detailSection(title: "Planetary Nature and Qualities", text: info.natureAndQualities)
+                    detailSection(title: "Correspondences", text: info.correspondences)
                 }
                 .padding()
             }
             .navigationTitle("Planetary Hour")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
             }
         }
     }
 
-    private func paragraphs(from text: String) -> [String] {
-        text
-            .components(separatedBy: "\n\n")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-    }
-
     private func detailSection(title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.headline)
-
-            ForEach(Array(paragraphs(from: text).enumerated()), id: \.offset) {
-                _,
-                paragraph in
-                Text(paragraph)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(text)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
