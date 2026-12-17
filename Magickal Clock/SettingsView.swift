@@ -2,7 +2,14 @@ import SwiftUI
 
 struct SettingsView: View {
     @Binding var settings: ClockSettings
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+    }
 
+    private var appBuild: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
+    }
+    
     var body: some View {
         NavigationStack {
             Form {
@@ -35,6 +42,24 @@ struct SettingsView: View {
                         settings = ClockSettings()
                     }
                 }
+                
+                Section("About") {
+                    Link(destination: URL(string: "https://mpemburn.github.io/Magickal-Clock-iOS/")!) {
+                        HStack {
+                            Label("Support Page", systemImage: "safari")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "arrow.up.right.square")
+                                .foregroundStyle(.secondary)
+                                .font(.footnote)
+                        }
+                    }
+                }
+                // Once we're out of Beta, remove the hard coded label and uncomment:
+//                LabeledContent("Version", value: "\(appVersion).\(appBuild)")
+//                        .foregroundStyle(.secondary)
+                LabeledContent("Version", value: "β 1.4.0")
+                        .foregroundStyle(.secondary)
             }
             .navigationTitle("Settings")
         }
