@@ -454,6 +454,7 @@ private struct PlanetDetailSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(ReminderLeadTime.storageKey) private var reminderMinutes = ReminderLeadTime.defaultMinutes
+    @AppStorage("planetaryCalendarIdentifier") private var selectedCalendarID = ""
     @State private var calendarService = PlanetaryCalendarService()
     @State private var showSaveConfirmation = false
     @State private var resultMessage: String?
@@ -559,7 +560,8 @@ private struct PlanetDetailSheet: View {
                     planetName: planet.rawValue,
                     startDate: info.startTime,
                     endDate: info.endTime,
-                    reminderMinutesBefore: TimeInterval(reminderMinutes)
+                    reminderMinutesBefore: TimeInterval(reminderMinutes),
+                    calendarIdentifier: selectedCalendarID.isEmpty ? nil : selectedCalendarID
                 )
                 resultMessage = "Saved with reminder: \(ReminderLeadTime.label(for: reminderMinutes))."
             } catch {
