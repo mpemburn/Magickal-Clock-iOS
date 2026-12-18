@@ -4,6 +4,12 @@ struct PlanetaryAttributesView: View {
     let attributes: PlanetaryAttributes
     let onDone: () -> Void
 
+    @AppStorage(ReminderLeadTime.storageKey) private var reminderMinutes = ReminderLeadTime.defaultMinutes
+    @State private var calendarService = PlanetaryCalendarService()
+    @State private var showSaveConfirmation = false
+    @State private var resultMessage: String?
+    @State private var isSaving = false
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -34,6 +40,24 @@ struct PlanetaryAttributesView: View {
                     }
                     .padding(.top, 2)
 
+                    Button {
+                        showSaveConfirmation = true
+                    } label: {
+                        Label(
+                            isSaving ? "Saving…" : "Save to iCal",
+                            systemImage: "calendar.badge.plus"
+                        )
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isSaving)
+
+                    if let resultMessage {
+                        Text(resultMessage)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
                     sectionBlock(title: "Overview", bodyText: attributes.overview)
                     sectionBlock(
                         title: "Planetary Nature and Qualities",
@@ -51,6 +75,38 @@ struct PlanetaryAttributesView: View {
                     Button("Done", action: onDone)
                         .fontWeight(.semibold)
                 }
+            }
+            .confirmationDialog(
+                "Save Planetary Hour to iCal?",
+                isPresented: $showSaveConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Save (\(ReminderLeadTime.label(for: reminderMinutes)))") {
+                    saveToCalendar()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Reminder will be set for \(ReminderLeadTime.label(for: reminderMinutes)).")
+            }
+        }
+    }
+
+    private func saveToCalendar() {
+        Task {
+            isSaving = true
+            defer { isSaving = false }
+            do {
+                let dateLabel = attributes.date.formatted(date: .abbreviated, time: .omitted)
+                try await calendarService.savePlanetaryHourEvent(
+                    title: "\(attributes.planetName) Hour — \(dateLabel)",
+                    planetName: attributes.planetName,
+                    startDate: attributes.startTime,
+                    endDate: attributes.endTime,
+                    reminderMinutesBefore: TimeInterval(reminderMinutes)
+                )
+                resultMessage = "Saved with reminder: \(ReminderLeadTime.label(for: reminderMinutes))."
+            } catch {
+                resultMessage = error.localizedDescription
             }
         }
     }

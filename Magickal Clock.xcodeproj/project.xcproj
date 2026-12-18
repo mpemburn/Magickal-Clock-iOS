@@ -65,6 +65,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Magickal-Clock-Info.plist",
         "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
+        "INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription": "Magickal Clock lists calendars, and saves planetary hour events and reminders to your calendar.",
         "INFOPLIST_KEY_NSLocationWhenInUseUsageDescription": "Used to find your current location and calculate local sunrise, sunset, and planetary hours.",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]": "YES",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]": "YES",
