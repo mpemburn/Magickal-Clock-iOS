@@ -138,7 +138,7 @@ struct SettingsView: View {
                     // Once we're out of Beta, remove the hard coded label and uncomment:
                     // LabeledContent("Version", value: "\(appVersion).\(appBuild)")
                     //     .foregroundStyle(.secondary)
-                    LabeledContent("Version", value: "β 1.5.0")
+                    LabeledContent("Version", value: "β 1.6.0")
                         .foregroundStyle(.secondary)
                 }
             }

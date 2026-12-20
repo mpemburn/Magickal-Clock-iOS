@@ -26,6 +26,14 @@ struct MapOverlayView: View {
         savedStore.isLocationSaved(selectedLocation)
     }
 
+    private var previewLocation: ClockLocation {
+        ClockLocation(
+            name: previewName,
+            coordinate: pinnedCoordinate,
+            timeZone: previewTimeZone
+        )
+    }
+
     init(
         selectedLocation: Binding<ClockLocation>,
         isPresented: Binding<Bool>,
@@ -169,14 +177,14 @@ struct MapOverlayView: View {
             Spacer()
 
             Button {
-                if savedStore.isLocationSaved(selectedLocation) {
+                if savedStore.isLocationSaved(previewLocation) {
                     showRemoveConfirmation = true
                 } else {
-                    savedStore.toggleLocation(selectedLocation)
+                    savedStore.toggleLocation(previewLocation)
                     showSavedBanner = true
                 }
             } label: {
-                let isSaved = savedStore.isLocationSaved(selectedLocation)
+                let isSaved = savedStore.isLocationSaved(previewLocation)
                 Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                     .font(.title3)
             }
@@ -187,12 +195,12 @@ struct MapOverlayView: View {
                 titleVisibility: .visible
             ) {
                 Button("Remove Location", role: .destructive) {
-                    savedStore.toggleLocation(selectedLocation)
+                    savedStore.toggleLocation(previewLocation)
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "Remove \(selectedLocation.name) from your saved locations?"
+                    "Remove \(previewLocation.name) from your saved locations?"
                 )
             }
             .overlay(alignment: .top) {
@@ -219,11 +227,7 @@ struct MapOverlayView: View {
             .animation(.easeInOut(duration: 0.2), value: showSavedBanner)
 
             Button("Done") {
-                selectedLocation = ClockLocation(
-                    name: previewName,
-                    coordinate: pinnedCoordinate,
-                    timeZone: previewTimeZone
-                )
+                selectedLocation = previewLocation
                 isPresented = false
                 dismiss()
             }
@@ -234,7 +238,6 @@ struct MapOverlayView: View {
         .padding(.vertical, 12)
         .background(.ultraThinMaterial)
     }
-
     private var searchBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")

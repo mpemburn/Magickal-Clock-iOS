@@ -535,7 +535,7 @@ private struct PlanetDetailSheet: View {
                 }
             }
             .confirmationDialog(
-                "Save Planetary Hour to iCal?",
+                "Save Planetary Hour to Calendar?",
                 isPresented: $showSaveConfirmation,
                 titleVisibility: .visible
             ) {
